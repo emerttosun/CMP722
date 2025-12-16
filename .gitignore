@@ -1,0 +1,35 @@
+# --- Python Derleme Dosyaları (Gereksiz) ---
+__pycache__/
+*.py[cod]
+*$py.class
+
+# --- Veri Setleri (Data) ---
+# CIFAR-10'un indiği klasör. Bunu yüklememelisin.
+data/
+datasets/
+
+# --- Model Dosyaları (Checkpoints) ---
+# Eğitilmiş ağırlıklar çok yer kaplar, bunları repoya atma.
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.pkl
+
+# --- IDE ve Editör Ayarları (Spyder, VSCode vb.) ---
+# Senin kişisel editör ayarların başkasını ilgilendirmez.
+.spyproject/
+.spyderproject
+.vscode/
+.idea/
+.ipynb_checkpoints/
+
+# --- Sanal Ortamlar (Varsa) ---
+env/
+venv/
+.env
+.anaconda/
+
+# --- İşletim Sistemi Dosyaları ---
+.DS_Store
+Thumbs.db
