@@ -1,7 +1,7 @@
 # ============================================================
-# CMP722 Assignment 2 - Baseline vs Fine-Tune vs SSL(Pretrain)+Probe
-# NO CHECKPOINTS
-# CIFAR-10 + ResNet18 (32x32 hızlı)
+# CMP722 Assignment 
+# 
+# CIFAR-10 + ResNet18 
 # ============================================================
 
 import os
@@ -16,14 +16,14 @@ from torchvision.models import resnet18, ResNet18_Weights
 from sklearn.metrics import f1_score
 import matplotlib.pyplot as plt
 
-# -----------------------------
-# AYARLAR
-# -----------------------------
+
+# Set
+
 SEED = 42
 torch.manual_seed(SEED)
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-print("Cihaz:", DEVICE)
+print("Device:", DEVICE)
 if torch.cuda.is_available():
     print("GPU:", torch.cuda.get_device_name(0))
 
@@ -34,13 +34,13 @@ EPOCHS_SSL  = 2
 EPOCHS_PROBE = 5
 
 LR_BASE  = 1e-3
-LR_FT    = 1e-4     # full fine-tune için düşük LR daha iyi
+LR_FT    = 1e-4     # full fine-tune low lr
 LR_SSL   = 1e-3
 LR_PROBE = 1e-3
 
-# -----------------------------
-# EĞİTİM / DEĞERLENDİRME
-# -----------------------------
+
+# Train & evaluation
+
 def train_epochs(model, loader, optimizer, criterion, epochs, name):
     model.to(DEVICE)
     for ep in range(epochs):
@@ -75,10 +75,10 @@ def evaluate(model, loader, name):
     print(f"[{name}] Acc: {acc:.2f}% | F1: {f1:.4f}")
     return acc, f1
 
-# -----------------------------
-# DATASET
-# -----------------------------
-# Baseline / Fine-tune için augmentation (başarıyı artırır)
+
+# Dataset
+
+# Augmentation
 train_tf = T.Compose([
     T.RandomCrop(32, padding=4),
     T.RandomHorizontalFlip(),
@@ -91,7 +91,7 @@ test_tf = T.Compose([
     T.Normalize((0.5, 0.5, 0.5), (0.5, 0.5, 0.5)),
 ])
 
-# SSL için iki farklı “view” üreten transform
+# Two different view for ssl
 class SimCLRTransform:
     def __init__(self):
         self.t = T.Compose([
@@ -115,9 +115,9 @@ ssl_loader   = DataLoader(ssl_ds,   batch_size=BATCH_SIZE, shuffle=True,  drop_l
 
 criterion = nn.CrossEntropyLoss()
 
-# ============================================================
-# 1) BASELINE (from scratch)
-# ============================================================
+
+# Baseline
+
 print("\n==================== 1) BASELINE ====================")
 baseline = resnet18(weights=None)
 baseline.fc = nn.Linear(512, 10)
@@ -128,9 +128,9 @@ opt_base = optim.Adam(baseline.parameters(), lr=LR_BASE)
 train_epochs(baseline, train_loader, opt_base, criterion, EPOCHS_BASE, "Baseline")
 base_acc, base_f1 = evaluate(baseline, test_loader, "Baseline")
 
-# ============================================================
-# 2) FINE-TUNE (pretrained + FULL fine-tune)  ✅ DÜZELTİLMİŞ
-# ============================================================
+
+# pretrained + FULL fine-tune
+
 print("\n==================== 2) FINE-TUNE (FULL) ====================")
 
 ft = resnet18(weights=ResNet18_Weights.DEFAULT)
@@ -139,16 +139,15 @@ ft = resnet18(weights=ResNet18_Weights.DEFAULT)
 ft.fc = nn.Linear(512, 10)
 ft.to(DEVICE)
 
-# ✅ Freeze YOK: tüm katmanlar eğitilecek
-# ✅ LR düşük: ImageNet ağırlıklarını bozmadan adapte olur
+
 opt_ft = optim.Adam(ft.parameters(), lr=LR_FT)
 
 train_epochs(ft, train_loader, opt_ft, criterion, EPOCHS_FT, "FineTune-Full")
 ft_acc, ft_f1 = evaluate(ft, test_loader, "FineTune-Full")
 
-# ============================================================
-# 3) SSL Pretrain + Linear Probe (hızlı sürüm)
-# ============================================================
+
+# SSL Pretrain + Linear Probe
+
 print("\n==================== 3) SSL + PROBE ====================")
 
 encoder = resnet18(weights=None)
@@ -180,11 +179,11 @@ for ep in range(EPOCHS_SSL):
     dt = time.time() - t0
     print(f"[SSL] Epoch {ep+1}/{EPOCHS_SSL} | Loss {total/len(ssl_loader):.4f} | {dt:.1f}s")
 
-# Linear Probe: encoder dondur, sadece classifier eğit
+# Linear Probe
 probe = resnet18(weights=None)
 probe.fc = nn.Linear(512, 10)
 
-# encoder ağırlıklarını probe'a yükle
+# Encoder to probe
 probe.load_state_dict(encoder.state_dict(), strict=False)
 probe.to(DEVICE)
 
@@ -198,16 +197,16 @@ opt_probe = optim.Adam(probe.fc.parameters(), lr=LR_PROBE)
 train_epochs(probe, train_loader, opt_probe, criterion, EPOCHS_PROBE, "SSL+Probe")
 ssl_acc, ssl_f1 = evaluate(probe, test_loader, "SSL+Probe")
 
-# ============================================================
-# SONUÇLAR + GRAFİK
-# ============================================================
+
+# Result + Graph
+
 results = {
     "Baseline": base_acc,
     "FineTune-Full": ft_acc,
     "SSL+Probe": ssl_acc
 }
 
-print("\n=== SONUÇLAR (Accuracy) ===")
+print("\n=== Accuracy ===")
 for k, v in results.items():
     print(f"{k}: {v:.2f}%")
 
@@ -218,4 +217,5 @@ plt.title("CIFAR-10: Baseline vs FineTune(FULL) vs SSL+Probe (No CKPT)")
 plt.ylim(0, 100)
 plt.tight_layout()
 plt.savefig("cmp722_results_no_ckpt.png", dpi=200)
-print("Grafik kaydedildi: cmp722_results_no_ckpt.png")
+print("Grafics: cmp722_results_no_ckpt.png")
+
